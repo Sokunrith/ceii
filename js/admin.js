@@ -169,6 +169,9 @@
   $('g-owner').value = auth?.owner || host?.[1] || '';
   $('g-repo').value = auth?.repo || (host ? location.pathname.split('/').filter(x => x && !x.endsWith('.html'))[0] || location.hostname : '');
   $('g-branch').value = auth?.branch || 'main';
+  // The website may sit in a folder of the repository: github.io/repository/folder/admin.html
+  $('g-folder').value = auth?.folder ?? (host ? location.pathname.split('/').filter(x => x && !x.endsWith('.html')).slice(1).join('/') : '');
+  const inFolder = (a, path) => `/contents/${a.folder ? a.folder.split('/').map(encodeURIComponent).join('/') + '/' : ''}${path}`;
 
   async function gh(a, path, opt = {}) {
     let r;
@@ -180,11 +183,11 @@
   const toB64 = s => { let o = ''; for (const b of new TextEncoder().encode(s)) o += String.fromCharCode(b); return btoa(o); };
   const fromB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
   const parse = s => JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
-  const readLive = async a => { const f = await gh(a, `/contents/content.js?ref=${encodeURIComponent(a.branch)}`); return { sha: f.sha, json: JSON.stringify(parse(fromB64(f.content))) }; };
+  const readLive = async a => { const f = await gh(a, `${inFolder(a, 'content.js')}?ref=${encodeURIComponent(a.branch)}`); return { sha: f.sha, json: JSON.stringify(parse(fromB64(f.content))) }; };
 
   $('g-forget').onclick = () => { sessionStorage.removeItem(AUTH); localStorage.removeItem(AUTH); auth = null; $('g-token').value = ''; $('g-err').textContent = 'Saved token removed from this computer.'; };
   $('g-go').onclick = async () => {
-    const a = { owner: $('g-owner').value.trim(), repo: $('g-repo').value.trim(), branch: $('g-branch').value.trim() || 'main', token: $('g-token').value.trim() };
+    const a = { owner: $('g-owner').value.trim(), repo: $('g-repo').value.trim(), branch: $('g-branch').value.trim() || 'main', folder: $('g-folder').value.trim().replace(/^\/+|\/+$/g, ''), token: $('g-token').value.trim() };
     if (!a.owner || !a.repo || !a.token) { $('g-err').textContent = 'Fill in the username, repository and token.'; return; }
     $('g-go').disabled = true; $('g-err').textContent = '';
     try {
@@ -209,9 +212,9 @@
       }
       const text = fileText(), sent = snapshot();
       for (const [path, url] of Object.entries(pending)) {
-        if (sent.includes(path)) await gh(auth, `/contents/${path}`, { method: 'PUT', body: JSON.stringify({ message: 'Add picture', branch: auth.branch, content: url.split(',')[1] }) }).catch(e => { if (e.status !== 422) throw e; }); // 422: already uploaded by an earlier try
+        if (sent.includes(path)) await gh(auth, inFolder(auth, path), { method: 'PUT', body: JSON.stringify({ message: 'Add picture', branch: auth.branch, content: url.split(',')[1] }) }).catch(e => { if (e.status !== 422) throw e; }); // 422: already uploaded by an earlier try
       }
-      await gh(auth, '/contents/content.js', { method: 'PUT', body: JSON.stringify({ message: 'Update website content', branch: auth.branch, sha: live.sha, content: toB64(text) }) });
+      await gh(auth, inFolder(auth, 'content.js'), { method: 'PUT', body: JSON.stringify({ message: 'Update website content', branch: auth.branch, sha: live.sha, content: toB64(text) }) });
       base = sent; pending = {}; dirtyAsk = false; changed();
       say('Published. The website updates in a minute or two. Refresh the page if you still see the old version.');
     } catch (e) {

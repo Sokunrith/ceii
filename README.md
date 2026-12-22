@@ -8,11 +8,11 @@ The website of the Cambodia Education Innovation Institute. It is plain HTML, CS
 2. Go to **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
 4. Set **Branch** to **main** and the folder to **/ (root)**. Press **Save**.
-5. Wait one or two minutes and refresh. The address appears at the top: `https://YOUR-USERNAME.github.io/REPOSITORY-NAME/`
+5. Wait one or two minutes and refresh. The address appears at the top: `https://sokunrith.github.io/ceii/`
 
 ## Edit the website
 
-1. Open `https://YOUR-USERNAME.github.io/REPOSITORY-NAME/admin.html`.
+1. Open `https://sokunrith.github.io/ceii/admin.html`.
 2. Choose a part of the website on the left and change it. The preview updates as you type.
 3. Press **Publish**. The first time, the editor asks for a GitHub token and shows how to make one (**Only select repositories** → this repository; **Contents: Read and write**).
 4. The live website updates in a minute or two.
